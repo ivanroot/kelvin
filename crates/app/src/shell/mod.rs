@@ -1136,7 +1136,7 @@ impl State {
         if self.ui.view == view {
             return;
         }
-        let split_open = self.split.on; whats_new::withdraw(self);
+        let split_open = self.split.on; whats_new::withdraw(self); self.remember_footprint_preset();
         workspace::split::on_view_chosen(self, view);
         tools::close_cards(self);
         tools::selection_tool(self);

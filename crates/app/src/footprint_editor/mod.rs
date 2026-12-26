@@ -57,6 +57,7 @@ pub struct FootprintEditor {
     pub layers: Vec<LayerRow>,
     pub active_layer: LayerId,
     pub layers_shown: bool,
+    pub preset_restored: bool,
     pub appearance: crate::shell::layers_panel::Appearance,
 }
 
@@ -442,13 +443,14 @@ impl State {
             let fe = &mut self.footprint_editor;
             (fe.open, fe.board, fe.pcb) = (None, None, None);
             fe.layers.clear();
+            fe.appearance.layer_bits = None;
             return;
         };
         let design = engine.design();
         let original = design.library_footprint(doc).on_disk.as_ref().map(|(_, saved)| saved);
         let mut board = holder_board(design.footprint(doc), original, &design.footprint_editor.settings);
         board.design.grid_origin = self.footprint_editor.grid_origin;
-        let rows = layers::rows(&board, &self.footprint_editor.layers);
+        let rows = layers::rows(&board, &self.footprint_editor.layers, self.footprint_editor.appearance.layer_bits);
         let appearance = &self.footprint_editor.appearance;
         let visibility = Visibility { layers: visible_layers(&rows), hidden_elements: appearance.hidden.clone(), ..Visibility::all() };
         let active_layer = i32::from(self.footprint_editor.active_layer.0);
@@ -462,6 +464,9 @@ impl State {
         fe.pcb = Some(pcb);
         fe.layers = rows;
         self.read_footprint_alphas();
+        if self.ui.view == View::Footprint && !std::mem::replace(&mut self.footprint_editor.preset_restored, true) {
+            self.restore_footprint_preset();
+        }
         if fit {
             self.fit(View::Footprint, false);
         }
